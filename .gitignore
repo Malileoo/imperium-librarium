@@ -4,6 +4,8 @@
 !.gitignore
 !.gitattributes
 !README.md
+!docs/
+!docs/**
 !Okuma Paneli.bat
 !panel/
 !panel/server.py

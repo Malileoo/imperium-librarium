@@ -1,24 +1,73 @@
-# Librarium
+<div align="center">
 
-Resmi olmayan bir hayran projesidir; Games Workshop ile bağlantısı yoktur.
+<img src="docs/banner.svg" alt="Librarium · Imperium Arşivi" width="100%">
 
-Bilgisayarındaki EPUB kitaplar için yerel okuma paneli. Kurulacak paket yoktur; yalnızca Python 3 gerekir.
+*Bilgi korunmalıdır. Kayıtlar mühürlüdür, nöbet sürer.*
 
-**Canlı sürüm:** https://malileoo.github.io/okuma-paneli/ — kendi EPUB dosyalarını ekleyip okuyabilirsin; dosyalar tarayıcından çıkmaz.
+[![Arşive gir](https://img.shields.io/badge/%E2%9C%A0_AR%C5%9E%C4%B0VE_G%C4%B0R-canl%C4%B1_s%C3%BCr%C3%BCm-8e1b16?style=for-the-badge&labelColor=0a0908)](https://malileoo.github.io/okuma-paneli/)
 
-Canlı siteyi güncellemek için: `python web/yayinla.py`
+![Python 3](https://img.shields.io/badge/Python-3-d9b45b?style=flat-square&labelColor=12100e&logo=python&logoColor=d9b45b)
+![Bağımlılık yok](https://img.shields.io/badge/ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-yok-d9b45b?style=flat-square&labelColor=12100e)
+![EPUB](https://img.shields.io/badge/format-EPUB-d9b45b?style=flat-square&labelColor=12100e)
+![Hayran projesi](https://img.shields.io/badge/hayran-projesi-8e1b16?style=flat-square&labelColor=12100e)
 
-## Özellikler
+</div>
 
-- Klasör yapısına göre düzenlenen kapaklı kütüphane, arama, favoriler ve okunanlar
-- Kaydırmasız, ekrana sığan sayfalar; geniş ekranda iki sayfa
-- Açılıp kapatılabilen sayfa çevirme efekti
-- Gece, sepya ve gündüz temaları; yazı boyutu, yazı tipi ve satır aralığı ayarı
-- Kaldığın yeri hatırlama
-- Warhammer havasında gotik tema (Cinzel yazı tipi, SIL Open Font License: `panel/static/OFL.txt`)
-- Telefon uyumlu arayüz; aynı Wi-Fi'dan anahtarlı bağlantıyla erişim
+**Librarium**, bilgisayarındaki EPUB kitaplar için gotik bir okuma panelidir. Kurulacak paket yoktur; yalnızca Python 3 gerekir. [Canlı sürümde](https://malileoo.github.io/okuma-paneli/) kendi EPUB dosyalarını ekleyip hemen okuyabilirsin; dosyalar tarayıcından çıkmaz.
 
-## Kurulum
+<img src="docs/ayrac.svg" alt="" width="100%">
+
+## ✠ Vox kanalı: X (Twitter)
+
+<div align="center">
+
+[![X: onlysanguinius](https://img.shields.io/badge/onlysanguinius-takip_et-0a0908?style=for-the-badge&logo=x&logoColor=d9b45b&labelColor=0a0908&color=8e1b16)](https://x.com/onlysanguinius)
+
+X (Twitter) üzerinde [onlysanguinius](https://x.com/onlysanguinius) hesabına ve [şu gönderiye](https://x.com/onlysanguinius/status/2136106747106357459) göz at.
+
+</div>
+
+<img src="docs/ayrac.svg" alt="" width="100%">
+
+## ✠ Arşivden görüntüler
+
+<img src="docs/kutuphane.png" alt="Kütüphane: kaldığın kitap, cepheler ve kapaklar" width="100%">
+
+| Gece nöbeti | Parşömen |
+|:---:|:---:|
+| <img src="docs/okuyucu.png" alt="Gece temasında iki sayfalık okuyucu"> | <img src="docs/parsomen.png" alt="Parşömen temasında okuyucu"> |
+
+<div align="center">
+<img src="docs/telefon.png" alt="Telefon görünümü" width="300">
+<br><sub>Cebindeki arşiv. Görüntülerdeki kitaplar ve kapaklar örnek olarak uydurulmuştur.</sub>
+</div>
+
+<img src="docs/ayrac.svg" alt="" width="100%">
+
+## ✠ Teçhizat
+
+| | Özellik | Ne yapar |
+|:---:|---|---|
+| <img src="docs/ikon/books.svg" alt=""> | **Tüm kayıtlar** | Klasör yapısına göre düzenlenen kapaklı kütüphane |
+| <img src="docs/ikon/search.svg" alt=""> | **Auspex taraması** | Kitap, yazar veya seri arama |
+| <img src="docs/ikon/sword.svg" alt=""> | **Süren seferler** | Kaldığın yeri hatırlar, tek dokunuşla devam edersin |
+| <img src="docs/ikon/seal.svg" alt=""> | **Kutsal emanetler** | Favori kitapların |
+| <img src="docs/ikon/laurel.svg" alt=""> | **Tamamlanan yeminler** | Okuyup bitirdiklerin |
+| <img src="docs/ikon/open.svg" alt=""> | **Okuyucu** | Ekrana sığan sayfalar, geniş ekranda iki sayfa, sayfa çevirme efekti |
+| <img src="docs/ikon/moon.svg" alt=""> | **Üç tema** | Gece, parşömen, gündüz; yazı boyutu, yazı tipi, satır aralığı |
+| <img src="docs/ikon/list.svg" alt=""> | **Fihrist** | Bölümler arasında gezinme |
+
+### Cephe mühürleri
+
+Evren klasörünün adına göre her cephe kendi simgesini alır:
+
+| <img src="docs/ikon/skull.svg" alt=""> | <img src="docs/ikon/eye.svg" alt=""> | <img src="docs/ikon/hammer.svg" alt=""> | <img src="docs/ikon/crown.svg" alt=""> | <img src="docs/ikon/moon.svg" alt=""> | <img src="docs/ikon/cog.svg" alt=""> | <img src="docs/ikon/laurel.svg" alt=""> |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 40,000 | Heresy | Sigmar | Fantasy | Horror | Necromunda | Blood Bowl |
+
+<img src="docs/ayrac.svg" alt="" width="100%">
+
+## ✠ Kuruluş ayini
 
 1. Depoyu indir.
 2. EPUB klasörünü deponun içine koy. Beklenen düzen:
@@ -36,6 +85,22 @@ Canlı siteyi güncellemek için: `python web/yayinla.py`
 
 Panel `http://127.0.0.1:8830` adresinde açılır. Kitaplar depoya dahil değildir.
 
-## Telefondan erişim
+## ✠ Vox bağlantısı (telefondan erişim)
 
-`--telefon` seçeneğiyle (bat dosyasında açıktır) panel ev ağına açılır; bağlantı konsolda ve kenar çubuğunda görünür. Bağlantı HTTP'dir, yalnızca güvendiğin ağlarda kullan. `panel/veri/anahtar.txt` dosyasını silmek eski bağlantıları geçersiz kılar.
+`--telefon` seçeneğiyle (bat dosyasında açıktır) panel ev ağına açılır; bağlantı konsolda ve kenar çubuğunda görünür.
+
+> [!WARNING]
+> Bağlantı HTTP'dir, yalnızca güvendiğin ağlarda kullan. `panel/veri/anahtar.txt` dosyasını silmek eski bağlantıları geçersiz kılar.
+
+Canlı siteyi güncellemek için: `python web/yayinla.py`
+
+<img src="docs/ayrac.svg" alt="" width="100%">
+
+<div align="center">
+
+**✠ İmparator korur ✠**
+
+<sub>Resmi olmayan bir hayran projesidir; Games Workshop ile bağlantısı yoktur. Warhammer ve ilgili adlar Games Workshop'un markalarıdır.<br>
+Cinzel yazı tipi: SIL Open Font License (<a href="panel/static/OFL.txt">panel/static/OFL.txt</a>).</sub>
+
+</div>
