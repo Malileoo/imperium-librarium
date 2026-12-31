@@ -37,6 +37,18 @@ async function github(link, path, raw) {
 }
 
 // Kitap listesini tazeler; ulaşılamazsa son bilinen liste kalır
+
+async function loadCoverIndex() {
+  try {
+    const response = await fetch(new URL("covers/index.json", document.baseURI), {
+      cache: "no-store"
+    });
+    if (!response.ok) return {};
+    return await response.json();
+  } catch {
+    return {};
+  }
+}
 async function syncCatalog() {
   const link = await db.get("state", LINK);
   if (!link) return;
@@ -54,13 +66,14 @@ async function syncCatalog() {
       } catch (err) { console.warn("books.json okunamadı", err); }
     }
     const books = [];
+    const covers = await loadCoverIndex();
     for (const item of tree) {
       if (item.type !== "blob" || !/\.epub$/i.test(item.path)) continue;
       // Yerel panelle aynı yol ve kimlik: yedekteki okuma kayıtları eşleşir
       const file = item.path.startsWith(FOLDER) ? item.path : FOLDER + item.path;
       const info = describe(file);
       books.push({ ...info, id: await bookId(file), author: info.author || authors[file] || "",
-        cover: null, file, remote: item.sha });
+        cover: covers[await bookId(file)] || null, file, remote: item.sha });
     }
     next = { books, authors, authorsSha };
   } catch (err) {

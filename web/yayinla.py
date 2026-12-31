@@ -1,64 +1,121 @@
-"""Canlı siteyi (gh-pages dalı) panel/static + web dosyalarından üretip yükler.
-
-Siteye kitap girmez. Kitaplarım/books.json (yazar bilgileri) her yayında yenilenir;
-kitaplarla birlikte private depoya gönderilir.
-"""
+"""GitHub Pages sitesi ve EPUB kapaklarını üretir; EPUB kitaplarını yayınlamaz."""
+import hashlib
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+import zipfile
+import mimetypes
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 BOOKS = ROOT / "Kitaplarım"
-# Site ayrı, herkese açık bir depodan yayınlanır; kitaplar ve kaynak kod private depoda (origin) kalır
 SITE = "https://github.com/Malileoo/imperium-librarium.git"
-MB = 1_000_000
+
+
+def book_id(path):
+    return hashlib.sha1(path.encode("utf-8")).digest()[:8].hex()
+
+
+def extract_cover(epub_path):
+    sys.path.insert(0, str(ROOT / "panel"))
+    from server import read_package, find_cover
+
+    with zipfile.ZipFile(epub_path) as z:
+        opf, manifest = read_package(z)
+        cover = find_cover(opf, manifest)
+        if not cover:
+            return None, None
+        data = z.read(cover)
+        media_type = next(
+            (m for p, m, _ in manifest.values() if p == cover), ""
+        )
+        ext = PurePosixPath(cover).suffix.lower()
+        if ext not in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
+            ext = mimetypes.guess_extension(media_type) or ".jpg"
+        return data, ext
 
 
 def write_catalog():
-    """Dosya adında yazarı olmayan kitapların yazarını EPUB'dan okuyup books.json'a yazar."""
     sys.path.insert(0, str(ROOT / "panel"))
     from server import describe
 
     files = sorted(BOOKS.rglob("*.epub"))
     if not files:
-        return print("Kitaplarım/ boş; katalog yazılmadı.")
-    authors, total = {}, 0
+        raise RuntimeError("Kitaplarım içinde EPUB bulunamadı.")
+
+    authors = {}
     for path in files:
-        size = path.stat().st_size
-        total += size
         rel = path.relative_to(ROOT).as_posix()
-        if size > 100 * MB:
-            print(f"UYARI: GitHub 100 MB üstü dosyayı kabul etmez: {rel}")
-        elif size > 50 * MB:
-            print(f"Uyarı: 50 MB üstü dosya: {rel}")
         author = describe(path)["author"]
         if author:
             authors[rel] = author
-    (BOOKS / "books.json").write_text(json.dumps(authors, ensure_ascii=False, indent=0), "utf-8")
-    print(f"{len(files)} kitap, {total / MB:.0f} MB; {len(authors)} yazar kaydı: Kitaplarım/books.json")
-    if total > 5000 * MB:
-        print("Uyarı: GitHub depoların 5 GB altında kalmasını öneriyor.")
+
+    (BOOKS / "books.json").write_text(
+        json.dumps(authors, ensure_ascii=False), "utf-8"
+    )
+    print(f"{len(files)} kitap tarandı; {len(authors)} yazar kaydı.")
+
+
+def extract_covers(out):
+    cover_dir = out / "covers"
+    cover_dir.mkdir(parents=True, exist_ok=True)
+    index = {}
+    files = sorted(BOOKS.rglob("*.epub"))
+
+    for number, path in enumerate(files, 1):
+        rel = path.relative_to(ROOT).as_posix()
+        try:
+            data, ext = extract_cover(path)
+            if data:
+                name = book_id(rel) + ext
+                (cover_dir / name).write_bytes(data)
+                index[book_id(rel)] = "covers/" + name
+        except Exception as exc:
+            print(f"Kapak atlandı: {path.name}: {exc}")
+
+        if number % 50 == 0:
+            print(f"Kapaklar: {number}/{len(files)}")
+
+    (cover_dir / "index.json").write_text(
+        json.dumps(index, ensure_ascii=False), "utf-8"
+    )
+    print(f"Toplam {len(index)} kapak çıkarıldı.")
 
 
 def build(out):
+    out.mkdir(parents=True, exist_ok=True)
     static = ROOT / "panel" / "static"
+
     for name in ("style.css", "app.js", "cinzel.ttf", "OFL.txt"):
         shutil.copy(static / name, out / name)
+
     html = (static / "index.html").read_text("utf-8")
     tag = '<script src="app.js"></script>'
-    assert tag in html
-    html = html.replace(tag, '<script src="db.js"></script>\n<script src="depo.js"></script>\n<script src="web.js"></script>')
+    if tag not in html:
+        raise RuntimeError("index.html içinde app.js etiketi bulunamadı.")
+
+    html = html.replace(
+        tag,
+        '<script src="db.js"></script>\n'
+        '<script src="depo.js"></script>\n'
+        '<script src="web.js"></script>'
+    )
     (out / "index.html").write_text(html, "utf-8")
+
     for name in ("sw.js", "db.js", "depo.js", "web.js"):
         shutil.copy(ROOT / "web" / name, out / name)
+
+    extract_covers(out)
     (out / ".nojekyll").write_text("")
 
 
 def git(*args, cwd=ROOT):
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True,
+        capture_output=True, text=True
+    ).stdout.strip()
 
 
 def publish():
@@ -66,11 +123,16 @@ def publish():
         out = Path(tmp)
         build(out)
         git("init", "-q", "-b", "gh-pages", cwd=out)
+
         for key in ("user.name", "user.email"):
-            git("config", key, git("config", key), cwd=out)
+            value = git("config", key)
+            if value:
+                git("config", key, value, cwd=out)
+
         git("add", "-A", cwd=out)
-        git("commit", "-q", "-m", "Canlı site", cwd=out)
+        git("commit", "-q", "-m", "Kapaklar ve canlı site", cwd=out)
         git("push", "-q", "-f", SITE, "gh-pages", cwd=out)
+        print("GitHub Pages yayınlandı.")
 
 
 if __name__ == "__main__":

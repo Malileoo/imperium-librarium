@@ -158,7 +158,10 @@ function renderSidebar() {
 function coverImage(b, props = {}) {
   const img = el("img", { alt: "", loading: "lazy", ...props });
   img.onload = () => img.classList.add("loaded");
-  img.src = `${BASE}cover/${b.id}`;
+  img.onerror = () => img.remove();
+  img.src = b.cover
+    ? new URL(b.cover, document.baseURI).href
+    : `${BASE}cover/${b.id}`;
   return img;
 }
 
