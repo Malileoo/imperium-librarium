@@ -17,13 +17,14 @@
 
 <img src="docs/ayrac.svg" alt="" width="100%">
 
-## ✠ Vox kanalı: X (Twitter)
+## ✠ Vox kanalları
 
 <div align="center">
 
-[![X: onlysanguinius](https://img.shields.io/badge/onlysanguinius-takip_et-0a0908?style=for-the-badge&logo=x&logoColor=d9b45b&labelColor=0a0908&color=8e1b16)](https://x.com/onlysanguinius)
+[![X: amalileoo](https://img.shields.io/badge/X-amalileoo-8e1b16?style=for-the-badge&logoColor=d9b45b&labelColor=0a0908&color=8e1b16&logo=x)](https://x.com/amalileoo)
+[![Instagram: malileoo](https://img.shields.io/badge/Instagram-malileoo-8e1b16?style=for-the-badge&logoColor=d9b45b&labelColor=0a0908&color=8e1b16&logo=instagram)](https://www.instagram.com/malileoo/)
 
-X (Twitter) üzerinde [onlysanguinius](https://x.com/onlysanguinius) hesabına ve [şu gönderiye](https://x.com/onlysanguinius/status/2136106747106357459) göz at.
+X'te ayrıca [onlysanguinius](https://x.com/onlysanguinius) hesabına ve [şu gönderiye](https://x.com/onlysanguinius/status/2136106747106357459) göz at.
 
 </div>
 
