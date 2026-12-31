@@ -7,7 +7,7 @@ const CSP = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-
 const TYPES = { xhtml: "application/xhtml+xml", xml: "application/xhtml+xml", html: "text/html", htm: "text/html",
   css: "text/css", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp",
   svg: "image/svg+xml", ttf: "font/ttf", otf: "font/otf", woff: "font/woff", woff2: "font/woff2" };
-const SHELL = ["./", "index.html", "style.css", "app.js", "web.js", "db.js"];
+const SHELL = ["./", "index.html", "style.css", "app.js", "web.js", "db.js", "cinzel.ttf"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
