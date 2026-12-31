@@ -14,3 +14,5 @@
 !web/
 !web/*.js
 !web/yayinla.py
+!Kitaplarım/
+!Kitaplarım/**
