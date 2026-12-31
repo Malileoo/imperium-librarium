@@ -1,0 +1,13 @@
+# Her şey dışarıda; yalnızca panelin kodu depoya girer.
+# Kitaplar, okuma kayıtları ve telefon anahtarı (panel/veri) asla yüklenmez.
+*
+!.gitignore
+!.gitattributes
+!README.md
+!Okuma Paneli.bat
+!panel/
+!panel/server.py
+!panel/static/
+!panel/static/index.html
+!panel/static/app.js
+!panel/static/style.css
