@@ -6,7 +6,7 @@
 
 **Türkçe** · [English](README.en.md)
 
-[![Arşive gir](https://img.shields.io/badge/%E2%9C%A0_AR%C5%9E%C4%B0VE_G%C4%B0R-canl%C4%B1_s%C3%BCr%C3%BCm-8e1b16?style=for-the-badge&labelColor=0a0908)](https://malileoo.github.io/okuma-paneli/)
+[![Arşive gir](https://img.shields.io/badge/%E2%9C%A0_AR%C5%9E%C4%B0VE_G%C4%B0R-canl%C4%B1_s%C3%BCr%C3%BCm-8e1b16?style=for-the-badge&labelColor=0a0908)](https://malileoo.github.io/imperium/)
 
 ![Python 3](https://img.shields.io/badge/Python-3-d9b45b?style=flat-square&labelColor=12100e&logo=python&logoColor=d9b45b)
 ![Bağımlılık yok](https://img.shields.io/badge/ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-yok-d9b45b?style=flat-square&labelColor=12100e)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Librarium**, bilgisayarındaki EPUB kitaplar için gotik bir okuma panelidir. Kurulacak paket yoktur; yalnızca Python 3 gerekir. [Canlı sürümde](https://malileoo.github.io/okuma-paneli/) kendi EPUB dosyalarını ekleyip hemen okuyabilirsin; dosyalar tarayıcından çıkmaz.
+**Librarium**, bilgisayarındaki EPUB kitaplar için gotik bir okuma panelidir. Kurulacak paket yoktur; yalnızca Python 3 gerekir. [Canlı sürümde](https://malileoo.github.io/imperium/) kendi EPUB dosyalarını ekleyip hemen okuyabilirsin; dosyalar tarayıcından çıkmaz.
 
 <img src="docs/ayrac.svg" alt="" width="100%">
 
@@ -108,6 +108,16 @@ Evren klasörünün adına göre her cephe kendi simgesini alır:
 3. Windows'ta `Okuma Paneli.bat` dosyasına çift tıkla. Diğer sistemlerde `python3 panel/server.py` çalıştır.
 
 Panel `http://127.0.0.1:8830` adresinde açılır. Kitaplar depoya dahil değildir.
+
+## ✠ Kendi kitaplığın her cihazda
+
+Canlı site kitap barındırmaz. Kitaplarını **private** bir GitHub deposunda tutarsan her cihazdan okuyabilirsin:
+
+1. Kitapların bulunduğu depo private olmalı (`Kitaplarım/` klasörü ve `books.json`). Herkese açık depoya panel bağlanmaz.
+2. GitHub → Settings → Developer settings → Fine-grained tokens: yalnızca o depoyu seç, izin olarak **Contents: Read-only** ver.
+3. Canlı sitede kenar çubuğundaki **Kitap deposu** bölümüne `sahip/depo` ve anahtarı yaz.
+
+Liste her açılışta depodan yenilenir; yalnızca açtığın kitap iner ve o cihazda saklanır. Okuma yerleri ve alıntılar cihaza özeldir, **Arşiv yedeği** ile taşınır. Anahtar tarayıcıda saklanır; ortak bilgisayarda işin bitince **Bağlantıyı kes**.
 
 ## ✠ Vox bağlantısı (telefondan erişim)
 

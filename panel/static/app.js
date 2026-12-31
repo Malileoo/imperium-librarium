@@ -620,7 +620,7 @@ async function drawCard(q) {
   if (q.author) write(fitText(g, q.author, (s) => `${s}px Georgia, serif`, 820, 40, 30, 14, 1.2), 1200, "#c9bd9f");
   g.font = "600 19px Cinzel, Georgia, serif";
   g.fillStyle = "#94886f";
-  g.fillText("L I B R A R I U M", W / 2, H - 78);
+  g.fillText("I M P E R I U M   L I B R A R I U M", W / 2, H - 78);
   return canvas;
 }
 
@@ -754,7 +754,15 @@ const pager = { view: 0, views: 1, perView: 1, step: 0, since: 0 };
 const bookUrl = (path) =>
   `${BASE}book/${current.book.id}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
+let opening = 0; // indirme sürerken başka kitap seçilirse yalnızca sonuncusu açılır
 async function openBook(book, target) {
+  const ticket = ++opening;
+  try {
+    await window.prepareBook?.(book); // canlı sitede depodaki kitabı indirir
+  } catch (err) {
+    return alert(err.message);
+  }
+  if (ticket !== opening) return;
   const res = await fetch(`${BASE}api/book/${book.id}`);
   if (!res.ok) return alert("Makine ruhu direniyor: bu kitap açılamadı.");
   const detail = await res.json();
@@ -792,7 +800,7 @@ function closeBook() {
   frame.src = "about:blank";
   $("#reader").hidden = true;
   $("#library").hidden = false;
-  document.title = "Librarium";
+  document.title = "Imperium Librarium";
   renderSidebar();
   renderBooks();
 }

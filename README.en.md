@@ -6,7 +6,7 @@
 
 [Türkçe](README.md) · **English**
 
-[![Enter the archive](https://img.shields.io/badge/%E2%9C%A0_ENTER_THE_ARCHIVE-live_version-8e1b16?style=for-the-badge&labelColor=0a0908)](https://malileoo.github.io/okuma-paneli/)
+[![Enter the archive](https://img.shields.io/badge/%E2%9C%A0_ENTER_THE_ARCHIVE-live_version-8e1b16?style=for-the-badge&labelColor=0a0908)](https://malileoo.github.io/imperium/)
 
 ![Python 3](https://img.shields.io/badge/Python-3-d9b45b?style=flat-square&labelColor=12100e&logo=python&logoColor=d9b45b)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-d9b45b?style=flat-square&labelColor=12100e)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Librarium** is a gothic reading panel for the EPUB books on your computer. There are no packages to install; all it needs is Python 3. In the [live version](https://malileoo.github.io/okuma-paneli/) you can add your own EPUB files and start reading at once; the files never leave your browser. The interface is in Turkish.
+**Librarium** is a gothic reading panel for the EPUB books on your computer. There are no packages to install; all it needs is Python 3. In the [live version](https://malileoo.github.io/imperium/) you can add your own EPUB files and start reading at once; the files never leave your browser. The interface is in Turkish.
 
 <img src="docs/ayrac.svg" alt="" width="100%">
 
@@ -108,6 +108,16 @@ Each front gets its own symbol from the name of its universe folder:
 3. On Windows, double-click `Okuma Paneli.bat`. On other systems, run `python3 panel/server.py`.
 
 The panel opens at `http://127.0.0.1:8830`. No books are included in the repository.
+
+## ✠ Your library on every device
+
+The live site hosts no books. Keep them in a **private** GitHub repository to read them anywhere:
+
+1. The repository holding `Kitaplarım/` and `books.json` must be private. The panel refuses public repositories.
+2. GitHub → Settings → Developer settings → Fine-grained tokens: select only that repository, with **Contents: Read-only**.
+3. On the live site, enter `owner/repo` and the token under **Kitap deposu** in the sidebar.
+
+The list is refreshed from the repository on each visit; only the book you open is downloaded and kept on that device. Reading positions and quotes are per device; move them with the backup file. The token is stored in the browser, so disconnect on shared computers.
 
 ## ✠ Vox link (access from your phone)
 

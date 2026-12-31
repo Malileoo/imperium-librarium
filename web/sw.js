@@ -1,5 +1,5 @@
 "use strict";
-// Panelin sunucu adreslerini tarayıcıda karşılar; kitaplar yalnızca bu cihazda (IndexedDB) durur.
+// Panelin sunucu adreslerini tarayıcıda karşılar; açılan ve eklenen kitaplar bu cihazda (IndexedDB) durur.
 importScripts("db.js");
 
 const BASE = new URL("./", location.href).pathname;
@@ -7,7 +7,7 @@ const CSP = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-
 const TYPES = { xhtml: "application/xhtml+xml", xml: "application/xhtml+xml", html: "text/html", htm: "text/html",
   css: "text/css", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp",
   svg: "image/svg+xml", ttf: "font/ttf", otf: "font/otf", woff: "font/woff", woff2: "font/woff2" };
-const SHELL = ["./", "index.html", "style.css", "app.js", "web.js", "db.js", "cinzel.ttf"];
+const SHELL = ["./", "index.html", "style.css", "app.js", "web.js", "db.js", "depo.js", "cinzel.ttf"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -62,16 +62,28 @@ async function post(path, data) {
   return json({ ok: true });
 }
 
+// Bu cihazdaki kitaplar ile depo kataloğu tek listede birleşir
+async function library() {
+  const saved = await db.all("books");
+  const remote = new Map((await db.get("state", "#katalog"))?.books.map((b) => [b.id, b]));
+  const added = new Set(saved.filter((b) => !b.sha).map((b) => b.info.file)); // elle eklenen kopya öncelikli
+  const list = saved.map(({ info }) => {
+    const entry = remote.get(info.id);
+    remote.delete(info.id);
+    return entry ? { ...entry, author: entry.author || info.author, cover: info.cover } : info;
+  });
+  list.push(...[...remote.values()].filter((b) => !added.has(b.file)));
+  return list.sort((a, b) => a.file.localeCompare(b.file, "tr", { numeric: true }));
+}
+
 async function api(request, path) {
   const [first, second, ...rest] = path.split("/");
   if (path === "api/library") {
-    const books = await db.all("books");
-    books.sort((a, b) => a.info.file.localeCompare(b.info.file, "tr", { numeric: true }));
-    return json(books.map((b) => b.info));
+    return json(await library());
   }
   if (request.method === "POST") return post(path, await request.json());
   if (path === "api/state")
-    return json(Object.fromEntries((await db.entries("state")).filter(([id]) => id !== JOURNAL)));
+    return json(Object.fromEntries((await db.entries("state")).filter(([id]) => !id.startsWith("#"))));
   if (path === "api/journal") return json(await db.get("state", JOURNAL) || {});
   if (path === "api/phone") return json({ url: null });
   if (first === "api" && second === "book") {

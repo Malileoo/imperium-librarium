@@ -8,6 +8,24 @@ function resolvePath(base, href) {
   return decodeURIComponent(url.pathname.slice(1));
 }
 
+// Dosya yolundan evren, seri, sıra, ad ve yazar (yerel panelle aynı kurallar)
+function describe(path) {
+  const parts = path.split("/");
+  const stem = parts.at(-1).replace(/\.epub$/i, "");
+  const folders = (parts.length > 2 ? parts.slice(1, -1) : parts.slice(0, -1)).map(clean);
+  const number = stem.match(/^(\d+(\.\d+)?)\s*-/);
+  let title = clean(stem), author = "";
+  const cut = title.lastIndexOf(" - ");
+  if (cut > 0) [title, author] = [title.slice(0, cut), title.slice(cut + 3)];
+  return { title, author, universe: folders[0] || "Kitaplarım",
+    series: folders.slice(1).join(" › "), number: number ? number[1] : "" };
+}
+
+async function bookId(text) {
+  const hash = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
+  return [...new Uint8Array(hash)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 const tags = (node, name) => [...node.getElementsByTagNameNS("*", name)];
 
 async function parseBook(file) {
@@ -68,22 +86,14 @@ async function importFiles(files, note) {
     note.textContent = `${i + 1}/${list.length} ekleniyor…`;
     try {
       const path = file.webkitRelativePath || file.name;
-      const parts = path.split("/");
-      const stem = parts.at(-1).replace(/\.epub$/i, "");
-      const folders = (parts.length > 2 ? parts.slice(1, -1) : parts.slice(0, -1)).map(clean);
       const book = await parseBook(file);
-      const hash = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(`${path}|${file.size}`));
-      const id = [...new Uint8Array(hash)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
-      const number = stem.match(/^(\d+(\.\d+)?)\s*-/);
-      // "01 - Ad - Yazar.epub" düzeni varsa dosya adı esas alınır (yerel panelle aynı)
-      let title = clean(stem), author = "";
-      const cut = title.lastIndexOf(" - ");
-      if (cut > 0) [title, author] = [title.slice(0, cut), title.slice(cut + 3)];
-      else title = book.title || title;
+      const id = await bookId(`${path}|${file.size}`);
+      const info = describe(path);
+      // "01 - Ad - Yazar.epub" düzeni yoksa ad EPUB'un kendisinden alınır
+      if (!info.author) info.title = book.title || info.title;
       await db.addBook(id, {
         entries: book.entries, detail: book.detail,
-        info: { id, title, author: author || book.author, universe: folders[0] || "Kitaplarım",
-          series: folders.slice(1).join(" › "), number: number ? number[1] : "", cover: book.cover, file: path },
+        info: { ...info, id, author: info.author || book.author, cover: book.cover, file: path },
       }, file);
     } catch (err) {
       console.warn(file.name, err);
@@ -95,7 +105,7 @@ async function importFiles(files, note) {
   location.reload();
 }
 
-function addControls() {
+async function addControls() {
   const note = document.createElement("span");
   const picker = (label, folder) => {
     const input = Object.assign(document.createElement("input"), { type: "file", accept: ".epub", multiple: true, hidden: true });
@@ -108,16 +118,16 @@ function addControls() {
   document.querySelector("#top").append(...picker("+ EPUB ekle"), ...picker("+ Klasör", true), note);
 
   const about = document.createElement("div");
-  about.innerHTML = '<p class="label">Bu cihaz</p><p style="margin:0 12px 10px;font-size:12px;color:var(--dim)">Eklediğin kitaplar yalnızca bu tarayıcıda saklanır, hiçbir yere yüklenmez.</p>';
+  about.innerHTML = '<p class="label">Bu cihaz</p><p style="margin:0 12px 10px;font-size:12px;color:var(--dim)">Eklediğin ve açtığın kitaplar bu tarayıcıda saklanır, hiçbir yere yüklenmez.</p>';
   const wipe = Object.assign(document.createElement("button"), { textContent: "Kitaplığı temizle" });
   wipe.style.margin = "0 12px";
   wipe.onclick = async () => {
-    if (!confirm("Bu tarayıcıdaki tüm kitaplar, okuma kayıtları ve alıntılar silinsin mi?")) return;
+    if (!confirm("Bu tarayıcıdaki tüm kitaplar, okuma kayıtları, alıntılar ve depo bağlantısı silinsin mi?")) return;
     await db.clear();
     location.reload();
   };
   about.append(wipe);
-  document.querySelector("#sidebar").append(about);
+  document.querySelector("#sidebar").append(await depoControls(), about);
 
   addEventListener("dragover", (e) => e.preventDefault());
   addEventListener("drop", (e) => { e.preventDefault(); importFiles(e.dataTransfer.files, note); });
@@ -137,6 +147,7 @@ function addControls() {
     await Promise.race([registration.update().catch(() => {}), wait(3000)]);
     if (registration.installing || registration.waiting) await Promise.race([changed, wait(5000)]);
   }
-  addControls();
+  await syncCatalog().catch((err) => console.warn(err));
+  await addControls();
   document.body.append(Object.assign(document.createElement("script"), { src: "app.js" }));
 })();
