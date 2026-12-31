@@ -70,7 +70,7 @@ async function library() {
   const list = saved.map(({ info }) => {
     const entry = remote.get(info.id);
     remote.delete(info.id);
-    return entry ? { ...entry, author: entry.author || info.author, cover: info.cover } : info;
+    return entry ? { ...entry, author: entry.author || info.author, cover: entry.cover || info.cover } : info;
   });
   list.push(...[...remote.values()].filter((b) => !added.has(b.file)));
   return list.sort((a, b) => a.file.localeCompare(b.file, "tr", { numeric: true }));
