@@ -4,7 +4,7 @@ Resmi olmayan bir hayran projesidir; Games Workshop ile bağlantısı yoktur.
 
 Bilgisayarındaki EPUB kitaplar için yerel okuma paneli. Kurulacak paket yoktur; yalnızca Python 3 gerekir.
 
-**Canlı sürüm:** https://maliuzumcu31.github.io/okuma-paneli/ — kendi EPUB dosyalarını ekleyip okuyabilirsin; dosyalar tarayıcından çıkmaz.
+**Canlı sürüm:** https://malileoo.github.io/okuma-paneli/ — kendi EPUB dosyalarını ekleyip okuyabilirsin; dosyalar tarayıcından çıkmaz.
 
 Canlı siteyi güncellemek için: `python web/yayinla.py`
 
