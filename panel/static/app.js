@@ -67,7 +67,7 @@ const SHELVES = [
 ];
 
 // Kitap listesi olmayan sayfalar
-const PAGES = { quotes: "Alıntı defteri", honours: "Şeref kaydı" };
+const PAGES = { quotes: "Alıntı defteri", honours: "Şeref kaydı", quiz: "Arşivci sınavı" };
 const searching = () => !!$("#search").value.trim();
 
 // Evren klasörünün adına göre cephe simgesi
@@ -119,9 +119,10 @@ function renderSidebar() {
   $("#shelves").replaceChildren(...SHELVES.map(([type, label, test, ico]) =>
     navButton(label, books.filter((b) => test(state[b.id] || {})).length,
       filter.type === type, pick({ type }), "", ico)),
-    navButton(PAGES.quotes, journal.quotes.length, filter.type === "quotes", pick({ type: "quotes" }), "", "quill"));
+    navButton(PAGES.quotes, journal.quotes.length, filter.type === "quotes", pick({ type: "quotes" }), "", "quill"),
+    navButton("Arşivci sınavı", "", filter.type === "quiz", pick({ type: "quiz" }), "", "crown"));
 
-  $("#tabs").replaceChildren(...[...SHELVES, ["quotes", , , "quill", "Defter"]].map(([type, , , ico, short]) =>
+  $("#tabs").replaceChildren(...[...SHELVES, ["quotes", , , "quill", "Defter"], ["quiz", , , "crown", "Sınav"]].map(([type, , , ico, short]) =>
     el("button", { className: filter.type === type ? "on" : "", onclick: pick({ type }) },
       icon(ico), el("span", { textContent: short }))));
 
@@ -222,6 +223,94 @@ function renderHero() {
 // Klasör adları çoğunlukla İngilizce. Türkçe sayılırsa Cinzel "i" harfini "İ" çizer (CİAPHAS).
 const langOf = (name) => (/[çğışöüİ]|Seriler/.test(name) ? "tr" : "en");
 
+/* ---------- Sınav ---------- */
+
+// [soru, doğru cevap, yanlış cevaplar, açıklama]
+const QUESTIONS = [
+  ["Altın Taht'ta oturan, insanlığın hükümdarı kimdir?", "İmparator", ["Horus", "Malcador", "Roboute Guilliman"], "İmparator on bin yıldır Altın Taht'tadır."],
+  ["Horus Heresy'yi başlatan Primarch hangisi?", "Horus", ["Sanguinius", "Rogal Dorn", "Leman Russ"], "Savaşbaşı Horus İmparator'a isyan etti."],
+  ["Ultramarines'in Primarch'ı kimdir?", "Roboute Guilliman", ["Lion El'Jonson", "Vulkan", "Corvus Corax"], "Guilliman, Ultramar'ın efendisidir."],
+  ["Blood Angels'ın Primarch'ı kimdir?", "Sanguinius", ["Ferrus Manus", "Fulgrim", "Jaghatai Khan"], "Kanatlı Primarch Sanguinius, Terra kuşatmasında can verdi."],
+  ["Dark Angels'ın Primarch'ı kimdir?", "Lion El'Jonson", ["Perturabo", "Magnus", "Rogal Dorn"], "Aslan, Caliban'da büyüdü."],
+  ["Space Wolves'un Primarch'ı kimdir?", "Leman Russ", ["Angron", "Mortarion", "Vulkan"], "Russ, Fenris'in Kurt Kralı'dır."],
+  ["Terra'nın surlarını kuşatmaya hazırlayan Primarch hangisi?", "Rogal Dorn", ["Alpharius", "Konrad Curze", "Lorgar"], "Imperial Fists'in efendisi Dorn, Saray'ı kaleye çevirdi."],
+  ["Hangisi dört Kaos tanrısından biri DEĞİLDİR?", "Gork", ["Khorne", "Tzeentch", "Nurgle"], "Gork bir Ork tanrısıdır."],
+  ["Kan ve savaş tanrısı hangisi?", "Khorne", ["Slaanesh", "Nurgle", "Tzeentch"], "Kan Tanrısı'na kan!"],
+  ["Çürüme ve hastalığın tanrısı hangisi?", "Nurgle", ["Khorne", "Tzeentch", "Slaanesh"], "Nurgle Dede armağanlarını cömertçe dağıtır."],
+  ["Aeldari'nin çöküşüyle hangi Kaos tanrısı doğdu?", "Slaanesh", ["Khorne", "Nurgle", "Tzeentch"], "Bu olaya Çöküş (The Fall) denir."],
+  ["Warp'ta gemilere yol gösteren ruhani fenerin adı nedir?", "Astronomican", ["Astropath", "Auspex", "Vox"], "Astronomican Terra'dan yayılır."],
+  ["Gemileri Warp içinde kim yönlendirir?", "Navigator", ["Astropath", "Tech-Priest", "Commissar"], "Navigator'lar üçüncü gözleriyle Warp'ı görür."],
+  ["Adeptus Mechanicus'un merkezi neresidir?", "Mars", ["Terra", "Cadia", "Fenris"], "Kızıl gezegen, Makine Tanrısı'nın kalesidir."],
+  ["Orkların savaş narası nedir?", "WAAAGH!", ["Fhtagn!", "Exterminatus!", "Ave Dominus Nox!"], "Daha yüksek sesle: WAAAGH!"],
+  ["Uykusundan uyanan metal iskelet ırk hangisi?", "Necron", ["Tyranid", "Drukhari", "Kroot"], "Necron'lar mezar dünyalarında uyudu."],
+  ["Kovan Zihni ile yönetilen sürü hangisi?", "Tyranid", ["Ork", "Necron", "T'au"], "Tyranid'ler galaksinin dışından geldi."],
+  ["'Daha Büyük İyilik' inancı hangi ırka aittir?", "T'au", ["Aeldari", "Necron", "Ork"], "T'au'va: Daha Büyük İyilik."],
+  ["Ciaphas Cain romanlarının yazarı kimdir?", "Sandy Mitchell", ["Dan Abnett", "Aaron Dembski-Bowden", "Graham McNeill"], "HERO OF THE IMPERIUM!"],
+  ["Eisenhorn üçlemesinin yazarı kimdir?", "Dan Abnett", ["John French", "Guy Haley", "Ian Watson"], "Abnett, Gaunt's Ghosts'un da yazarıdır."],
+  ["Gaunt's Ghosts'un yok olan ana dünyası hangisi?", "Tanith", ["Vostroya", "Krieg", "Catachan"], "Alaya 'Tanith'in Birincisi' denir."],
+  ["Sigmar'ın efsanevi silahı Ghal Maraz nedir?", "Savaş çekici", ["Kılıç", "Mızrak", "Balta"], "Adı 'Kafatası Kıran' anlamına gelir."],
+];
+const QUIZ_SIZE = 10;
+let quiz = null; // { list, index, score, picked }
+
+const shuffle = (list) => {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+
+function startQuiz() {
+  const list = shuffle(QUESTIONS).slice(0, QUIZ_SIZE)
+    .map(([text, right, wrong, note]) => ({ text, right, note, options: shuffle([right, ...wrong]) }));
+  quiz = { list, index: 0, score: 0, picked: null };
+  renderBooks();
+}
+
+const verdict = (score) => score === QUIZ_SIZE ? "Büyük Arşivci" : score >= 7 ? "Sadık Kâtip"
+  : score >= 4 ? "Aday Kâtip" : "Engizisyon seni bekliyor";
+
+function quizNodes() {
+  const best = Number(localStorage.getItem("quizBest")) || 0;
+  const main = (textContent, onclick) => el("button", { className: "primary", textContent, onclick });
+  const box = (...children) => [el("div", { className: "quiz" }, ...children)];
+  if (!quiz) return box(
+    el("h3", { textContent: "Arşivci Sınavı" }),
+    el("p", { textContent: `${QUIZ_SIZE} soru, tek hak. Bilgin kayda geçsin.` }),
+    el("p", { className: "score", textContent: `En iyi sonuç: ${best}/${QUIZ_SIZE}` }),
+    main("Sınava başla", startQuiz));
+  if (quiz.index === QUIZ_SIZE) return box(
+    el("h3", { textContent: verdict(quiz.score) }),
+    el("p", { className: "score", textContent: `${quiz.score}/${QUIZ_SIZE} doğru · en iyi ${best}/${QUIZ_SIZE}` }),
+    main("Yeniden sına", startQuiz));
+  const q = quiz.list[quiz.index];
+  const done = quiz.picked !== null;
+  const options = q.options.map((option) => el("button", {
+    className: "answer" + (!done ? "" : option === q.right ? " right" : option === quiz.picked ? " wrong" : ""),
+    textContent: option, disabled: done,
+    onclick: () => {
+      quiz.picked = option;
+      if (option === q.right) quiz.score++;
+      renderBooks();
+    },
+  }));
+  const next = () => {
+    quiz.index++;
+    quiz.picked = null;
+    if (quiz.index === QUIZ_SIZE && quiz.score > best) localStorage.setItem("quizBest", quiz.score);
+    renderBooks();
+  };
+  return box(
+    el("p", { className: "score", textContent: `Soru ${quiz.index + 1}/${QUIZ_SIZE} · ${quiz.score} doğru` }),
+    progressBar(100 * (quiz.index + (done ? 1 : 0)) / QUIZ_SIZE),
+    el("h3", { textContent: q.text }),
+    el("div", { className: "answers" }, ...options),
+    ...(done ? [el("p", { textContent: (quiz.picked === q.right ? "✠ Doğru. " : `✖ Yanlış, cevap: ${q.right}. `) + q.note }),
+      main(quiz.index === QUIZ_SIZE - 1 ? "Sonucu gör" : "Sonraki soru", next)] : []));
+}
+
 function viewTitle() {
   if (searching()) return "Auspex taraması";
   if (PAGES[filter.type]) return PAGES[filter.type];
@@ -240,7 +329,7 @@ function renderBooks() {
     Object.assign($("#viewTitle"), { textContent: page, lang: "tr" });
     $("#count").textContent = filter.type === "quotes" ? `${journal.quotes.length} mühür` : "";
     $("#empty").hidden = $("#more").hidden = true;
-    return $("#ledger").replaceChildren(...(filter.type === "quotes" ? quoteNodes() : honourNodes()));
+    return $("#ledger").replaceChildren(...({ quotes: quoteNodes, honours: honourNodes, quiz: quizNodes })[filter.type]());
   }
   const list = visibleBooks();
   const nodes = [];
