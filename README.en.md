@@ -24,6 +24,7 @@
 <div align="center">
 
 [![X: amalileoo](https://img.shields.io/badge/X-amalileoo-8e1b16?style=for-the-badge&logoColor=d9b45b&labelColor=0a0908&color=8e1b16&logo=x)](https://x.com/amalileoo)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-malileoo-d9b45b?style=for-the-badge&logo=buymeacoffee&logoColor=d9b45b&labelColor=0a0908)](https://buymeacoffee.com/malileoo)
 [![Instagram: malileoo](https://img.shields.io/badge/Instagram-malileoo-8e1b16?style=for-the-badge&logoColor=d9b45b&labelColor=0a0908&color=8e1b16&logo=instagram)](https://www.instagram.com/malileoo/)
 
 Also on X: take a look at [onlysanguinius](https://x.com/onlysanguinius) and [this post](https://x.com/onlysanguinius/status/2136106747106357459).

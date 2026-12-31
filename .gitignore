@@ -5,6 +5,8 @@
 !.gitattributes
 !README.md
 !README.en.md
+!.github/
+!.github/FUNDING.yml
 !docs/
 !docs/**
 !Okuma Paneli.bat
