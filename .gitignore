@@ -4,6 +4,7 @@
 !.gitignore
 !.gitattributes
 !README.md
+!README.en.md
 !docs/
 !docs/**
 !Okuma Paneli.bat

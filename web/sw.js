@@ -29,6 +29,39 @@ async function entry(id, name) {
     "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff" } });
 }
 
+// Alıntılar ve günlük sayfa sayıları okuma kayıtlarıyla aynı depoda, kitap kimliği olamayacak bir adla durur
+const JOURNAL = "#defter";
+const merge = (id, patch) => db.update("state", id, (old) => Object.assign(old || {}, patch));
+const changeJournal = (change) => db.update("state", JOURNAL, (old) => {
+  const journal = { days: {}, quotes: [], ...old };
+  change(journal);
+  return journal;
+});
+const addQuotes = (journal, quotes) => {
+  const known = new Set(journal.quotes.map((q) => q.id));
+  journal.quotes.push(...quotes.filter((q) => !known.has(q.id)));
+};
+
+async function post(path, data) {
+  if (path === "api/state") {
+    const { id, ...patch } = data;
+    await merge(id, patch);
+  } else if (path === "api/journal") {
+    await changeJournal((j) => {
+      if (data.quote) addQuotes(j, [data.quote]);
+      else if (data.remove) j.quotes = j.quotes.filter((q) => q.id !== data.remove);
+      else j.days[data.day] = (j.days[data.day] || 0) + data.pages;
+    });
+  } else if (path === "api/import") { // app.js dosyayı denetleyip temizlemiş olur
+    for (const [id, patch] of Object.entries(data.state)) await merge(id, patch);
+    await changeJournal((j) => {
+      for (const [day, pages] of Object.entries(data.days)) j.days[day] = Math.max(j.days[day] || 0, pages);
+      addQuotes(j, data.quotes);
+    });
+  } else return missing();
+  return json({ ok: true });
+}
+
 async function api(request, path) {
   const [first, second, ...rest] = path.split("/");
   if (path === "api/library") {
@@ -36,12 +69,10 @@ async function api(request, path) {
     books.sort((a, b) => a.info.file.localeCompare(b.info.file, "tr", { numeric: true }));
     return json(books.map((b) => b.info));
   }
-  if (path === "api/state" && request.method === "POST") {
-    const { id, ...patch } = await request.json();
-    await db.merge("state", id, patch);
-    return json({ ok: true });
-  }
-  if (path === "api/state") return json(Object.fromEntries(await db.entries("state")));
+  if (request.method === "POST") return post(path, await request.json());
+  if (path === "api/state")
+    return json(Object.fromEntries((await db.entries("state")).filter(([id]) => id !== JOURNAL)));
+  if (path === "api/journal") return json(await db.get("state", JOURNAL) || {});
   if (path === "api/phone") return json({ url: null });
   if (first === "api" && second === "book") {
     const book = await db.get("books", rest[0]);

@@ -31,10 +31,11 @@ const db = (() => {
       tx.objectStore("books").put(book, id);
       tx.objectStore("files").put(file, id);
     }),
-    merge: (store, key, patch) => run(store, "readwrite", (tx) => {
+    // Oku-değiştir-yaz tek işlemde yapılır; art arda gelen kayıtlar birbirini ezmez
+    update: (store, key, change) => run(store, "readwrite", (tx) => {
       const s = tx.objectStore(store);
       const req = s.get(key);
-      req.onsuccess = () => s.put(Object.assign(req.result || {}, patch), key);
+      req.onsuccess = () => s.put(change(req.result), key);
     }),
     clear: () => run(["books", "files", "state"], "readwrite",
       (tx) => ["books", "files", "state"].forEach((s) => tx.objectStore(s).clear())),

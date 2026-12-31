@@ -15,6 +15,7 @@ import urllib.request
 import webbrowser
 import zipfile
 import xml.etree.ElementTree as ET
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -24,6 +25,7 @@ ROOT = PANEL.parent
 STATIC = PANEL / "static"
 DATA = Path(os.environ.get("PANEL_DATA") or PANEL / "veri")
 STATE_FILE = DATA / "durum.json"
+JOURNAL_FILE = DATA / "defter.json"  # alıntılar ve günlük sayfa sayıları
 CACHE_FILE = DATA / "kutuphane.json"
 PORT = int(os.environ.get("PANEL_PORT", "8830"))
 
@@ -38,6 +40,16 @@ BOOKS = {}  # id -> kayıt
 LAN = "--telefon" in sys.argv  # ev ağındaki cihazlara aç (anahtarlı bağlantıyla)
 KEY_FILE = DATA / "anahtar.txt"
 state_lock = threading.Lock()
+
+# POST adresleri ve kabul edilen en büyük gövde (bayt)
+POST_LIMITS = {"/api/state": 10_000, "/api/journal": 10_000, "/api/import": 5_000_000}
+# Kayıtlara yalnızca bu alanlar, bu sınırlar içinde yazılır
+PATCH_NUMBERS = {"opened": (int, 2**53), "finished": (int, 2**53), "chapter": (int, 99_999),
+                 "percent": (int, 100), "ratio": (float, 1)}
+QUOTE_TEXTS = {"id": 40, "text": 1500, "book": 16, "title": 300, "author": 300, "file": 600, "label": 300}
+QUOTE_NUMBERS = {"chapter": 99_999, "offset": 2**31, "length": 9_999, "created": 2**53}
+MAX_QUOTES = 5000
+MAX_DAY_PAGES = 9999
 
 
 def clean(name):
@@ -155,20 +167,95 @@ def book_detail(book_id):
     return {"spine": spine, "sizes": sizes, "toc": toc}
 
 
-def load_state():
+def load_json(path):
     try:
-        return json.loads(STATE_FILE.read_text("utf-8"))
+        return json.loads(path.read_text("utf-8"))
     except FileNotFoundError:
         return {}
 
 
-def save_state(book_id, patch):
+def write_json(path, data):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
+    os.replace(tmp, path)
+
+
+def bounded(value, high, kind=int):
+    value = kind(value)
+    if value != value:  # NaN tarayıcıda okunamayan JSON üretir
+        raise ValueError("sayı değil")
+    return min(max(value, 0), high)
+
+
+def clean_patch(patch):
+    out = {k: bounded(patch[k], high, kind) for k, (kind, high) in PATCH_NUMBERS.items() if k in patch}
+    out.update({k: bool(patch[k]) for k in ("fav", "done") if k in patch})
+    return out
+
+
+def clean_quote(quote):
+    out = {k: str(quote.get(k) or "")[:size] for k, size in QUOTE_TEXTS.items()}
+    out.update({k: bounded(quote.get(k) or 0, high) for k, high in QUOTE_NUMBERS.items()})
+    if not out["id"] or not out["text"].strip():
+        raise ValueError("boş alıntı")
+    return out
+
+
+def clean_day(day):
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", day, re.ASCII):
+        raise ValueError("gün")
+    return date.fromisoformat(day).isoformat()
+
+
+def save_state(patches):
+    patches = {book_id: clean_patch(patch) for book_id, patch in patches.items()}
     with state_lock:
-        state = load_state()
-        state.setdefault(book_id, {}).update(patch)
-        tmp = STATE_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=1), "utf-8")
-        os.replace(tmp, STATE_FILE)
+        state = load_json(STATE_FILE)
+        for book_id, patch in patches.items():
+            state.setdefault(book_id, {}).update(patch)
+        write_json(STATE_FILE, state)
+
+
+def load_journal():
+    return {"days": {}, "quotes": [], **load_json(JOURNAL_FILE)}
+
+
+def add_quotes(journal, quotes):
+    known = {q["id"] for q in journal["quotes"]}
+    for quote in quotes:
+        if quote["id"] not in known and len(journal["quotes"]) < MAX_QUOTES:
+            known.add(quote["id"])
+            journal["quotes"].append(quote)
+
+
+def save_journal(data):
+    """Tek değişiklik: {day, pages} sayfa ekler, {quote} alıntı ekler, {remove} alıntı siler."""
+    if "quote" in data:
+        quote = clean_quote(data["quote"])
+    elif "remove" not in data:
+        day, pages = clean_day(data["day"]), bounded(data["pages"], 10)
+    with state_lock:
+        journal = load_journal()
+        if "quote" in data:
+            add_quotes(journal, [quote])
+        elif "remove" in data:
+            journal["quotes"] = [q for q in journal["quotes"] if q["id"] != data["remove"]]
+        else:
+            journal["days"][day] = min(journal["days"].get(day, 0) + pages, MAX_DAY_PAGES)
+        write_json(JOURNAL_FILE, journal)
+
+
+def import_backup(data):
+    """Yedeği var olan kayıtlarla birleştirir; aynı dosyayı iki kez yüklemek bir şeyi değiştirmez."""
+    days = {clean_day(d): bounded(n, MAX_DAY_PAGES) for d, n in data["days"].items()}
+    quotes = [clean_quote(q) for q in data["quotes"]]
+    save_state({book_id: patch for book_id, patch in data["state"].items() if book_id in BOOKS})
+    with state_lock:
+        journal = load_journal()
+        for day, pages in days.items():
+            journal["days"][day] = max(journal["days"].get(day, 0), pages)
+        add_quotes(journal, quotes)
+        write_json(JOURNAL_FILE, journal)
 
 
 def access_key():
@@ -263,7 +350,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/library":
                 return self.send_json(list(BOOKS.values()))
             if path == "/api/state":
-                return self.send_json(load_state())
+                return self.send_json(load_json(STATE_FILE))
+            if path == "/api/journal":
+                return self.send_json(load_journal())
             parts = path.lstrip("/").split("/", 2)
             if parts[:2] == ["api", "book"]:
                 return self.send_json(book_detail(parts[2]))
@@ -303,15 +392,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.local_request() or not self.authorized() or self.headers.get("Content-Type") != "application/json":
             return self.send_error(403)
-        if self.path != "/api/state":
+        limit = POST_LIMITS.get(self.path)
+        if not limit:
             return self.send_error(404)
         try:
-            data = json.loads(self.rfile.read(min(int(self.headers["Content-Length"]), 10000)))
-            book_id = data.pop("id")
-            if book_id not in BOOKS:
-                return self.send_error(404)
-            save_state(book_id, data)
-        except (ValueError, KeyError, TypeError):
+            length = int(self.headers["Content-Length"])
+            if not 0 <= length <= limit:
+                return self.send_error(413)
+            data = json.loads(self.rfile.read(length))
+            if self.path == "/api/state":
+                book_id = data.pop("id")
+                if book_id not in BOOKS:
+                    return self.send_error(404)
+                save_state({book_id: data})
+            elif self.path == "/api/journal":
+                save_journal(data)
+            else:
+                import_backup(data)
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
             return self.send_error(400)
         self.send_json({"ok": True})
 

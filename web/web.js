@@ -112,7 +112,7 @@ function addControls() {
   const wipe = Object.assign(document.createElement("button"), { textContent: "Kitaplığı temizle" });
   wipe.style.margin = "0 12px";
   wipe.onclick = async () => {
-    if (!confirm("Bu tarayıcıdaki tüm kitaplar ve okuma kayıtları silinsin mi?")) return;
+    if (!confirm("Bu tarayıcıdaki tüm kitaplar, okuma kayıtları ve alıntılar silinsin mi?")) return;
     await db.clear();
     location.reload();
   };
@@ -128,9 +128,15 @@ function addControls() {
     document.body.textContent = "Bu tarayıcı desteklenmiyor. Gizli pencere kullanıyorsan normal pencerede aç.";
     return;
   }
-  await navigator.serviceWorker.register("sw.js");
-  if (!navigator.serviceWorker.controller)
-    await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  const changed = new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const registration = await navigator.serviceWorker.register("sw.js");
+  if (!navigator.serviceWorker.controller) await changed;
+  else {
+    // Güncelleme varsa yeni işçi beklenir; eskisi yeni adresleri tanımaz. Çevrimdışıyken eskisiyle açılır.
+    await Promise.race([registration.update().catch(() => {}), wait(3000)]);
+    if (registration.installing || registration.waiting) await Promise.race([changed, wait(5000)]);
+  }
   addControls();
   document.body.append(Object.assign(document.createElement("script"), { src: "app.js" }));
 })();
