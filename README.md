@@ -15,6 +15,7 @@ Canlı siteyi güncellemek için: `python web/yayinla.py`
 - Açılıp kapatılabilen sayfa çevirme efekti
 - Gece, sepya ve gündüz temaları; yazı boyutu, yazı tipi ve satır aralığı ayarı
 - Kaldığın yeri hatırlama
+- Warhammer havasında gotik tema (Cinzel yazı tipi, SIL Open Font License: `panel/static/OFL.txt`)
 - Telefon uyumlu arayüz; aynı Wi-Fi'dan anahtarlı bağlantıyla erişim
 
 ## Kurulum

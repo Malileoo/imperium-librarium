@@ -273,8 +273,8 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "book":
                 return self.send_entry(BOOKS[parts[1]], parts[2])
             name = path.lstrip("/") or "index.html"
-            if name in ("index.html", "app.js", "style.css"):
-                ctype = mimetypes.guess_type(name)[0] or "text/javascript"
+            if name in ("index.html", "app.js", "style.css", "cinzel.ttf"):
+                ctype = "font/ttf" if name.endswith(".ttf") else mimetypes.guess_type(name)[0] or "text/javascript"
                 return self.send((STATIC / name).read_bytes(), f"{ctype}; charset=utf-8",
                                  extra={"Cache-Control": "no-cache"})
             self.send_error(404)

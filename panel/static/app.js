@@ -40,11 +40,16 @@ const fold = (s) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu
 const narrow = matchMedia("(max-width: 820px)");
 
 const SHELVES = [
-  ["all", "Tüm kitaplar", () => true, "books", "Kütüphane"],
-  ["reading", "Okumaya devam et", (s) => s.opened && !s.done, "open", "Devam"],
-  ["fav", "Favoriler", (s) => s.fav, "star", "Favoriler"],
-  ["done", "Okunanlar", (s) => s.done, "check", "Okunanlar"],
+  ["all", "Tüm kayıtlar", () => true, "books", "Arşiv"],
+  ["reading", "Süren seferler", (s) => s.opened && !s.done, "sword", "Sefer"],
+  ["fav", "Kutsal emanetler", (s) => s.fav, "seal", "Emanetler"],
+  ["done", "Tamamlanan yeminler", (s) => s.done, "laurel", "Yeminler"],
 ];
+
+// Evren klasörünün adına göre cephe simgesi
+const SIGILS = [[/40[,.]?000/, "skull"], [/heresy/i, "eye"], [/sigmar/i, "hammer"], [/fantasy/i, "crown"],
+  [/horror/i, "moon"], [/necromunda/i, "cog"], [/blood bowl/i, "laurel"]];
+const sigil = (name) => SIGILS.find(([re]) => re.test(name))?.[1] || "books";
 
 function visibleBooks() {
   const words = fold($("#search").value).split(/\s+/).filter(Boolean);
@@ -107,7 +112,7 @@ function renderSidebar() {
     const open = filter.universe === universe;
     // Evrene dokununca çekmece açık kalır ki seri seçilebilsin
     nodes.push(navButton(universe, total, open && filter.type === "universe",
-      () => setFilter({ type: "universe", universe })));
+      () => setFilter({ type: "universe", universe }), "", sigil(universe)));
     if (!open) continue;
     for (const [name, count] of series) {
       if (!name) continue;
@@ -137,7 +142,7 @@ function card(b) {
   if (b.cover) art.append(coverImage(b));
   art.append(el("button", {
     className: "star" + (s.fav ? " on" : ""),
-    title: s.fav ? "Favorilerden çıkar" : "Favorilere ekle",
+    title: s.fav ? "Emanetlerden çıkar" : "Kutsal emanetlere ekle",
     onkeydown: (e) => e.stopPropagation(),
     onclick: (e) => {
       e.stopPropagation();
@@ -145,8 +150,8 @@ function card(b) {
       renderSidebar();
       renderBooks();
     },
-  }, icon("star")));
-  if (s.done) art.append(el("div", { className: "badge", title: "Okundu" }, icon("check")));
+  }, icon("seal")));
+  if (s.done) art.append(el("div", { className: "badge", title: "Yemin tamamlandı" }, icon("laurel")));
   else if (s.percent) art.append(progressBar(s.percent));
   return el("div", {
     className: "book", title: b.title, tabIndex: 0, onclick: () => openBook(b),
@@ -169,17 +174,20 @@ function renderHero() {
   const content = el("div", { className: "content" });
   if (last.cover) content.append(coverImage(last, { loading: "eager", onclick: () => openBook(last) }));
   const button = el("button", { className: "primary", onclick: () => openBook(last) },
-    icon("open"), el("span", { textContent: "Okumaya devam et" }));
+    icon("open"), el("span", { textContent: "Sefere devam et" }));
   content.append(el("div", { className: "info" },
-    el("p", { className: "eyebrow", textContent: "Kaldığın yer" }),
+    el("p", { className: "eyebrow", textContent: "Nöbetin sürüyor" }),
     el("h3", { textContent: last.title }),
     el("p", { className: "by", textContent: `${last.author} · %${pct}` }),
     progressBar(pct), button));
   $("#hero").replaceChildren(backdrop, content);
 }
 
+// Klasör adları çoğunlukla İngilizce. Türkçe sayılırsa Cinzel "i" harfini "İ" çizer (CİAPHAS).
+const langOf = (name) => (/[çğışöüİ]|Seriler/.test(name) ? "tr" : "en");
+
 function viewTitle() {
-  if ($("#search").value.trim()) return "Arama sonuçları";
+  if ($("#search").value.trim()) return "Auspex taraması";
   if (filter.type === "universe") return filter.universe;
   if (filter.type === "series") return filter.series;
   return SHELVES.find((s) => s[0] === filter.type)[1];
@@ -192,17 +200,20 @@ function renderBooks() {
   for (const b of list.slice(0, limit)) {
     const h = [b.universe, b.series].filter(Boolean).join(" › ");
     if (h !== heading && filter.type !== "reading") {
-      nodes.push(el("h4", { textContent: h }));
+      nodes.push(el("h4", {}, el("span", {}, ...h.split(" › ").flatMap((name, i) =>
+        [i ? " › " : "", el("span", { textContent: name, lang: langOf(name) })]))));
       heading = h;
     }
     nodes.push(card(b));
   }
   $("#books").replaceChildren(...nodes);
-  $("#viewTitle").textContent = viewTitle();
-  $("#count").textContent = `${list.length} kitap`;
+  const title = viewTitle();
+  Object.assign($("#viewTitle"), { textContent: title,
+    lang: $("#search").value.trim() || SHELVES.some((s) => s[0] === filter.type) ? "tr" : langOf(title) });
+  $("#count").textContent = `${list.length} cilt`;
   $("#empty").hidden = list.length > 0;
   $("#empty").textContent = $("#search").value.trim()
-    ? "Aramanla eşleşen kitap yok." : "Bu rafta henüz kitap yok.";
+    ? "Auspex hiçbir kayıt bulamadı." : "Bu rafta henüz kayıt yok. İmparator korur.";
   $("#more").hidden = list.length <= limit;
   renderHero();
 }
@@ -222,7 +233,7 @@ const bookUrl = (path) =>
 
 async function openBook(book) {
   const res = await fetch(`${BASE}api/book/${book.id}`);
-  if (!res.ok) return alert("Bu kitap açılamadı.");
+  if (!res.ok) return alert("Makine ruhu direniyor: bu kitap açılamadı.");
   const detail = await res.json();
   if (!detail.spine.length) return alert("Bu kitapta okunacak bölüm yok.");
   const s = state[book.id] || {};

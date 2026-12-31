@@ -11,6 +11,8 @@
 !panel/static/index.html
 !panel/static/app.js
 !panel/static/style.css
+!panel/static/cinzel.ttf
+!panel/static/OFL.txt
 !web/
 !web/*.js
 !web/yayinla.py

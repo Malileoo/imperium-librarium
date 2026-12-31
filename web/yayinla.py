@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def build(out):
     static = ROOT / "panel" / "static"
-    for name in ("style.css", "app.js"):
+    for name in ("style.css", "app.js", "cinzel.ttf", "OFL.txt"):
         shutil.copy(static / name, out / name)
     html = (static / "index.html").read_text("utf-8")
     tag = '<script src="app.js"></script>'
