@@ -155,13 +155,14 @@ function renderSidebar() {
   $("#tree").replaceChildren(...nodes);
 }
 
+// Canlı sitede hazır çıkarılmış dosya ("covers/…"); yoksa cover kitabın içindeki yoldur, panelden istenir
+const coverUrl = (b) => (b.cover.startsWith("covers/") ? BASE + b.cover : `${BASE}cover/${b.id}`);
+
 function coverImage(b, props = {}) {
   const img = el("img", { alt: "", loading: "lazy", ...props });
   img.onload = () => img.classList.add("loaded");
   img.onerror = () => img.remove();
-  img.src = b.cover
-    ? new URL(b.cover, document.baseURI).href
-    : `${BASE}cover/${b.id}`;
+  img.src = coverUrl(b);
   return img;
 }
 
@@ -205,7 +206,7 @@ function renderHero() {
   if (!show) return;
   const pct = state[last.id].percent || 0;
   const backdrop = el("div", { className: "backdrop" });
-  if (last.cover) backdrop.style.backgroundImage = `url("${BASE}cover/${last.id}")`;
+  if (last.cover) backdrop.style.backgroundImage = `url("${coverUrl(last)}")`;
   const content = el("div", { className: "content" });
   if (last.cover) content.append(coverImage(last, { loading: "eager", onclick: () => openBook(last) }));
   const button = el("button", { className: "primary", onclick: () => openBook(last) },
@@ -955,6 +956,8 @@ function applyStyle() {
     for (const b of $(group).children) b.classList.toggle("on", b.dataset.value === String(value));
   };
   mark("#themes", prefs.theme);
+  mark("#themeBar", prefs.theme);
+  $('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--bg").trim();
   mark("#fonts", prefs.serif ? "serif" : "sans");
   mark("#leads", prefs.lead);
   mark("#effects", prefs.effect ? "on" : "off");
@@ -1330,6 +1333,7 @@ $("#narrower").onclick = () => setPref({ width: clamp(prefs.width - 4, 26, 70) }
 $("#wider").onclick = () => setPref({ width: clamp(prefs.width + 4, 26, 70) });
 for (const [group, patch] of [
   ["#themes", (v) => ({ theme: v })],
+  ["#themeBar", (v) => ({ theme: v })],
   ["#fonts", (v) => ({ serif: v === "serif" })],
   ["#leads", (v) => ({ lead: Number(v) })],
   ["#effects", (v) => ({ effect: v === "on" })],

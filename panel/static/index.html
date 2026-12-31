@@ -56,6 +56,11 @@
         <svg><use href="#i-search"/></svg>
         <input id="search" type="search" placeholder="Arşivde kitap, yazar veya seri ara" autocomplete="off">
       </label>
+      <div class="seg" id="themeBar" role="group" aria-label="Tema">
+        <button data-value="dark" title="Kara Tapınak"><svg><use href="#i-skull"/></svg><span>Tapınak</span></button>
+        <button data-value="sepia" title="Parşömen"><svg><use href="#i-quill"/></svg><span>Parşömen</span></button>
+        <button data-value="light" title="Ultramar"><svg><use href="#i-crown"/></svg><span>Ultramar</span></button>
+      </div>
     </header>
     <section id="hero" hidden></section>
     <section id="nextUp" hidden></section>
@@ -96,7 +101,7 @@
   <div id="settings" hidden>
     <div class="row"><span>Tema</span>
       <div class="seg" id="themes">
-        <button data-value="dark">Gece</button><button data-value="sepia">Parşömen</button><button data-value="light">Gündüz</button>
+        <button data-value="dark">Tapınak</button><button data-value="sepia">Parşömen</button><button data-value="light">Ultramar</button>
       </div>
     </div>
     <div class="row"><span>Yazı boyutu</span>
