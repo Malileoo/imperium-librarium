@@ -252,7 +252,7 @@ function closeBook() {
   frame.src = "about:blank";
   $("#reader").hidden = true;
   $("#library").hidden = false;
-  document.title = "Okuma Paneli";
+  document.title = "Librarium";
   renderSidebar();
   renderBooks();
 }

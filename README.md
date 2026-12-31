@@ -1,4 +1,6 @@
-# Okuma Paneli
+# Librarium
+
+Resmi olmayan bir hayran projesidir; Games Workshop ile bağlantısı yoktur.
 
 Bilgisayarındaki EPUB kitaplar için yerel okuma paneli. Kurulacak paket yoktur; yalnızca Python 3 gerekir.
 

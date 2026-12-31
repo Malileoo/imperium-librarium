@@ -330,7 +330,7 @@ def main():
     except OSError:
         try:
             with urllib.request.urlopen(url, timeout=3) as res:
-                ours = "<title>Okuma Paneli</title>" in res.read().decode("utf-8", "replace")
+                ours = "<title>Librarium</title>" in res.read().decode("utf-8", "replace")
         except OSError:
             ours = False
         if not ours:
