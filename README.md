@@ -2,6 +2,10 @@
 
 Bilgisayarındaki EPUB kitaplar için yerel okuma paneli. Kurulacak paket yoktur; yalnızca Python 3 gerekir.
 
+**Canlı sürüm:** https://maliuzumcu31.github.io/okuma-paneli/ — kendi EPUB dosyalarını ekleyip okuyabilirsin; dosyalar tarayıcından çıkmaz.
+
+Canlı siteyi güncellemek için: `python web/yayinla.py`
+
 ## Özellikler
 
 - Klasör yapısına göre düzenlenen kapaklı kütüphane, arama, favoriler ve okunanlar

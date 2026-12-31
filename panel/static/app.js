@@ -1,6 +1,9 @@
 "use strict";
 const $ = (s) => document.querySelector(s);
 const PAGE_SIZE = 120;
+const BASE = new URL(".", location.href).pathname; // yerelde "/", canlı sitede alt klasör
+// kitap içi adresten arşivdeki yol: BASE + book/<id>/<yol>
+const entryPath = (pathname) => decodeURIComponent(pathname.slice(BASE.length).split("/").slice(2).join("/"));
 
 let books = [];
 let state = {};
@@ -21,7 +24,7 @@ function el(tag, props = {}, ...children) {
 
 function save(id, patch) {
   state[id] = Object.assign(state[id] || {}, patch);
-  fetch("/api/state", {
+  fetch(BASE + "api/state", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ id, ...patch }),
@@ -118,7 +121,7 @@ function renderSidebar() {
 function coverImage(b, props = {}) {
   const img = el("img", { alt: "", loading: "lazy", ...props });
   img.onload = () => img.classList.add("loaded");
-  img.src = `/cover/${b.id}`;
+  img.src = `${BASE}cover/${b.id}`;
   return img;
 }
 
@@ -162,7 +165,7 @@ function renderHero() {
   if (!show) return;
   const pct = state[last.id].percent || 0;
   const backdrop = el("div", { className: "backdrop" });
-  if (last.cover) backdrop.style.backgroundImage = `url("/cover/${last.id}")`;
+  if (last.cover) backdrop.style.backgroundImage = `url("${BASE}cover/${last.id}")`;
   const content = el("div", { className: "content" });
   if (last.cover) content.append(coverImage(last, { loading: "eager", onclick: () => openBook(last) }));
   const button = el("button", { className: "primary", onclick: () => openBook(last) },
@@ -215,10 +218,10 @@ let turning = null; // süren sayfa çevirme efekti
 const pager = { view: 0, views: 1, perView: 1, step: 0 };
 
 const bookUrl = (path) =>
-  `/book/${current.book.id}/${path.split("/").map(encodeURIComponent).join("/")}`;
+  `${BASE}book/${current.book.id}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
 async function openBook(book) {
-  const res = await fetch(`/api/book/${book.id}`);
+  const res = await fetch(`${BASE}api/book/${book.id}`);
   if (!res.ok) return alert("Bu kitap açılamadı.");
   const detail = await res.json();
   if (!detail.spine.length) return alert("Bu kitapta okunacak bölüm yok.");
@@ -388,7 +391,7 @@ frame.addEventListener("load", () => {
   const doc = frame.contentDocument;
   if (!current || !doc || frame.contentWindow.location.href === "about:blank") return;
   // Kitap içi bağlantıyla başka bölüme geçildiyse sıra numarasını eşitle
-  const path = decodeURIComponent(frame.contentWindow.location.pathname.split("/").slice(3).join("/"));
+  const path = entryPath(frame.contentWindow.location.pathname);
   const found = current.spine.indexOf(path);
   if (found >= 0) current.index = found;
   applyStyle();
@@ -409,7 +412,7 @@ frame.addEventListener("load", () => {
     e.preventDefault();
     const url = new URL(href, frame.contentWindow.location.href);
     if (url.origin !== location.origin) return; // dış bağlantılar açılmaz
-    const target = decodeURIComponent(url.pathname.split("/").slice(3).join("/"));
+    const target = entryPath(url.pathname);
     jump(target, decodeURIComponent(url.hash.slice(1)));
   });
   let touch = null;
@@ -590,11 +593,11 @@ window.addEventListener("pagehide", flush);
 (async function start() {
   applyStyle();
   [books, state] = await Promise.all(
-    ["/api/library", "/api/state"].map((u) => fetch(u).then((r) => r.json())));
+    ["api/library", "api/state"].map((u) => fetch(BASE + u).then((r) => r.json())));
   for (const b of books) b.search = fold(`${b.title} ${b.author} ${b.series} ${b.universe}`);
   renderSidebar();
   renderBooks();
-  const { url } = await fetch("/api/phone").then((r) => (r.ok ? r.json() : {}));
+  const { url } = await fetch(BASE + "api/phone").then((r) => (r.ok ? r.json() : {}));
   if (url) {
     $("#phone a").textContent = $("#phone a").href = url;
     $("#phone").hidden = false;

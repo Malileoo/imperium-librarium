@@ -11,3 +11,6 @@
 !panel/static/index.html
 !panel/static/app.js
 !panel/static/style.css
+!web/
+!web/*.js
+!web/yayinla.py
