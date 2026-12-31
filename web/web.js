@@ -147,6 +147,7 @@ async function addControls() {
     await Promise.race([registration.update().catch(() => {}), wait(3000)]);
     if (registration.installing || registration.waiting) await Promise.race([changed, wait(5000)]);
   }
+  await autoConnect().catch((err) => console.warn("Otomatik depo bağlantısı başarısız:", err));
   await syncCatalog().catch((err) => console.warn(err));
   await addControls();
   document.body.append(Object.assign(document.createElement("script"), { src: "app.js" }));

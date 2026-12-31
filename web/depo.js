@@ -6,6 +6,19 @@ const GITHUB = "https://api.github.com";
 const LINK = "#depo";      // { repo, token, branch }
 const CATALOG = "#katalog"; // { books, authorsSha, authors, error }
 const FOLDER = "Kitaplarım/";
+const AUTO_REPO = "Malileoo/imperium-librarium";
+
+async function autoConnect() {
+  const current = await db.get("state", LINK);
+  if (current?.repo === AUTO_REPO) return;
+  const info = await (await github({ repo: AUTO_REPO }, "")).json();
+  await db.update("state", LINK, () => ({
+    repo: AUTO_REPO,
+    token: "",
+    branch: info.default_branch
+  }));
+  await db.update("state", CATALOG, () => ({ books: [] }));
+}
 
 async function github(link, path, raw) {
   const res = await fetch(`${GITHUB}/repos/${link.repo}${path}`, {
