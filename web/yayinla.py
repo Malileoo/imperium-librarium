@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BOOKS = ROOT / "Kitaplarım"
 # Site ayrı, herkese açık bir depodan yayınlanır; kitaplar ve kaynak kod private depoda (origin) kalır
-SITE = "https://github.com/Malileoo/imperium.git"
+SITE = "https://github.com/Malileoo/imperium-librarium.git"
 MB = 1_000_000
 
 

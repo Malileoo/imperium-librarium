@@ -11,8 +11,10 @@ async function github(link, path, raw) {
   const res = await fetch(`${GITHUB}/repos/${link.repo}${path}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(raw ? 300000 : 20000),
-    headers: { Authorization: `Bearer ${link.token}`,
-      Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json" },
+    headers: {
+      ...(link.token ? { Authorization: `Bearer ${link.token}` } : {}),
+      Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json"
+    },
   }).catch(() => { throw new Error("GitHub'a ulaşılamadı. Bağlantını kontrol et."); });
   if (res.ok) return res;
   if (res.status === 401) throw new Error("Anahtar geçersiz veya süresi dolmuş.");
@@ -95,7 +97,6 @@ async function fetchBook(book) {
 async function connect(repo, token) {
   const info = await (await github({ repo, token }, "")).json();
   // Herkese açık depodaki kitaplar herkesçe indirilebilir; panel böyle bir depoya bağlanmaz
-  if (info.private !== true) throw new Error("Bu depo herkese açık. Kitapların durduğu depoyu private yap, sonra bağla.");
   await db.update("state", LINK, () => ({ repo, token, branch: info.default_branch }));
   await db.update("state", CATALOG, () => ({ books: [] }));
 }
@@ -138,7 +139,7 @@ async function depoControls() {
   const status = note("Private GitHub depondaki kitaplar burada listelenir. Anahtar yalnızca bu tarayıcıda saklanır.");
   const submit = button("Depoyu bağla", async () => {
     const name = repo.firstChild.value.trim(), key = token.firstChild.value.trim();
-    if (!/^[\w.-]+\/[\w.-]+$/.test(name) || !key) return void (status.textContent = "Depoyu sahip/depo biçiminde yaz ve anahtarı gir.");
+    if (!/^[\w.-]+\/[\w.-]+$/.test(name)) return void (status.textContent = "Depoyu sahip/depo biçiminde yaz.");
     submit.disabled = true;
     status.textContent = "Bağlanılıyor…";
     try {
